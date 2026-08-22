@@ -30,6 +30,12 @@ export default function Nav({ userEmail }: { userEmail: string | null }) {
         </Link>
 
         <div className="flex items-center gap-0.5 text-xs sm:gap-1 sm:text-sm">
+          <Link
+            href="/proyectos"
+            className="rounded-full px-2.5 py-1.5 text-zinc-400 transition-colors hover:text-orange-300 sm:px-4"
+          >
+            Proyectos
+          </Link>
           <ToolsMenu />
           <div className="ml-1">
             <AccountMenu userEmail={userEmail} />
