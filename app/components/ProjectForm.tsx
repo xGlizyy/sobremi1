@@ -86,9 +86,7 @@ export default function ProjectForm() {
                   key={cat}
                   type="button"
                   onClick={() => setCategory(cat)}
-                  className={`relative flex-1 rounded-full px-3 py-1.5 font-medium transition-colors ${
-                    category === cat ? "text-orange-300" : "text-zinc-500 hover:text-zinc-300"
-                  }`}
+                  className="relative flex-1 rounded-full px-3 py-1.5 font-medium text-white transition-colors"
                 >
                   {category === cat && (
                     <motion.span
@@ -104,7 +102,7 @@ export default function ProjectForm() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="title" className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+              <label htmlFor="title" className="text-xs font-medium uppercase tracking-wide text-white">
                 Título
               </label>
               <input
@@ -121,7 +119,7 @@ export default function ProjectForm() {
             <div className="space-y-1.5">
               <label
                 htmlFor="description"
-                className="text-xs font-medium uppercase tracking-wide text-zinc-500"
+                className="text-xs font-medium uppercase tracking-wide text-white"
               >
                 Descripción (opcional)
               </label>
@@ -138,7 +136,7 @@ export default function ProjectForm() {
             <div className="space-y-1.5">
               <label
                 htmlFor="link_url"
-                className="text-xs font-medium uppercase tracking-wide text-zinc-500"
+                className="text-xs font-medium uppercase tracking-wide text-white"
               >
                 Enlace (opcional)
               </label>
@@ -152,7 +150,7 @@ export default function ProjectForm() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+              <label className="text-xs font-medium uppercase tracking-wide text-white">
                 Archivo (opcional, máx. 20 MB)
               </label>
               <label

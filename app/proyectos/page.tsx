@@ -54,7 +54,7 @@ export default async function ProyectosPage() {
           <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-zinc-600">
             <FiFolder />
           </span>
-          <p className="max-w-xs text-sm text-zinc-500">
+          <p className="max-w-xs text-sm text-white">
             Todavía no hay nada publicado. ¡Sé el primero en compartir algo!
           </p>
         </div>
