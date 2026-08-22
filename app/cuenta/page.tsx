@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FiClock, FiStar, FiX } from "react-icons/fi";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 type FavoriteRow = { id: string; word: string; language: "es" | "en"; created_at: string };
 type HistoryRow = { id: string; word: string; language: "es" | "en"; searched_at: string };
@@ -19,12 +19,10 @@ async function removeFavorite(formData: FormData) {
 }
 
 export default async function CuentaPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) redirect("/login");
 
+  const supabase = await createClient();
   const [{ data: favorites }, { data: history }] = await Promise.all([
     supabase
       .from("favorites")

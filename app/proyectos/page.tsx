@@ -1,5 +1,5 @@
 import { FiBook, FiDownload, FiExternalLink, FiFileText, FiFolder, FiTrash2 } from "react-icons/fi";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { deleteProject } from "@/lib/proyectos/actions";
 import { CATEGORY_LABEL, type ProjectRow } from "@/lib/proyectos/types";
 import ProjectForm from "@/app/components/ProjectForm";
@@ -13,15 +13,17 @@ const CATEGORY_ICON = {
 
 export default async function ProyectosPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const { data: projects } = await supabase
-    .from("projects")
-    .select("id, user_id, author_email, title, description, category, link_url, file_path, file_name, created_at")
-    .order("created_at", { ascending: false })
-    .returns<ProjectRow[]>();
+  const [user, { data: projects }] = await Promise.all([
+    getUser(),
+    supabase
+      .from("projects")
+      .select(
+        "id, user_id, author_email, title, description, category, link_url, file_path, file_name, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .returns<ProjectRow[]>(),
+  ]);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-8 px-6 pb-24 pt-10">

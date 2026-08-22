@@ -5,7 +5,7 @@ import Background from "@/app/components/Background";
 import Nav from "@/app/components/Nav";
 import Footer from "@/app/components/Footer";
 import CookieConsent from "@/app/components/CookieConsent";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/server";
 import { getCookieConsent } from "@/lib/cookies/server";
 
 const geistSans = Geist({
@@ -35,11 +35,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const cookieConsent = await getCookieConsent();
+  const [user, cookieConsent] = await Promise.all([getUser(), getCookieConsent()]);
 
   return (
     <html

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signIn } from "@/lib/auth/actions";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/server";
 import AuthForm from "@/app/components/AuthForm";
 
 export default async function LoginPage({
@@ -9,10 +9,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ registrado?: string }>;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (user) redirect("/cuenta");
 
   const { registrado } = await searchParams;
