@@ -70,9 +70,16 @@ export async function createProject(
     fileName = uploadFile.name;
   }
 
+  const authorName =
+    (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()) ||
+    (typeof user.user_metadata?.name === "string" && user.user_metadata.name.trim()) ||
+    user.email?.split("@")[0] ||
+    "Usuario";
+
   const { error } = await supabase.from("projects").insert({
     user_id: user.id,
     author_email: user.email ?? "",
+    author_name: authorName,
     title,
     description: description || null,
     category,

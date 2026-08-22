@@ -15,6 +15,14 @@ create table public.projects (
   created_at timestamptz not null default now()
 );
 
+-- Nombre público a mostrar en las tarjetas (nunca el email). Se calcula al
+-- publicar a partir del nombre de Google o, si no hay, de la parte antes de
+-- la @ del email. Estas dos líneas son seguras de volver a ejecutar aunque
+-- ya tuvieras la tabla creada de antes.
+alter table public.projects add column if not exists author_name text;
+update public.projects set author_name = coalesce(author_name, split_part(author_email, '@', 1));
+alter table public.projects alter column author_name set not null;
+
 alter table public.projects enable row level security;
 
 create policy "anyone can read projects" on public.projects

@@ -1,7 +1,8 @@
 import { FiBook, FiDownload, FiExternalLink, FiFileText, FiFolder, FiTrash2 } from "react-icons/fi";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { deleteProject } from "@/lib/proyectos/actions";
-import { CATEGORY_LABEL, type ProjectRow } from "@/lib/proyectos/types";
+import { CATEGORY_LABEL, CATEGORY_STYLE, type ProjectRow } from "@/lib/proyectos/types";
+import { timeAgo } from "@/lib/proyectos/time";
 import ProjectForm from "@/app/components/ProjectForm";
 import Link from "next/link";
 
@@ -19,7 +20,7 @@ export default async function ProyectosPage() {
     supabase
       .from("projects")
       .select(
-        "id, user_id, author_email, title, description, category, link_url, file_path, file_name, created_at",
+        "id, user_id, author_name, title, description, category, link_url, file_path, file_name, created_at",
       )
       .order("created_at", { ascending: false })
       .returns<ProjectRow[]>(),
@@ -62,6 +63,7 @@ export default async function ProyectosPage() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {projects.map((project) => {
             const Icon = CATEGORY_ICON[project.category] ?? FiFolder;
+            const style = CATEGORY_STYLE[project.category];
             const fileUrl = project.file_path
               ? supabase.storage.from("project-files").getPublicUrl(project.file_path).data.publicUrl
               : null;
@@ -71,10 +73,12 @@ export default async function ProyectosPage() {
               <li key={project.id} className="glass glass-hover flex flex-col gap-3 rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-orange-400/30 bg-orange-400/10 text-orange-300">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${style.icon}`}>
                       <Icon className="text-sm" />
                     </span>
-                    <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-zinc-500">
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${style.badge}`}
+                    >
                       {CATEGORY_LABEL[project.category]}
                     </span>
                   </div>
@@ -84,7 +88,7 @@ export default async function ProyectosPage() {
                       <input type="hidden" name="file_path" value={project.file_path ?? ""} />
                       <button
                         type="submit"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 transition hover:bg-red-400/10 hover:text-red-400"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-red-400/10 hover:text-red-400"
                         aria-label={`Eliminar ${project.title}`}
                       >
                         <FiTrash2 className="text-sm" />
@@ -125,14 +129,9 @@ export default async function ProyectosPage() {
                   )}
                 </div>
 
-                <div className="mt-auto flex items-center justify-between text-[11px] text-zinc-600">
-                  <span className="truncate">{project.author_email}</span>
-                  <span className="shrink-0">
-                    {new Date(project.created_at).toLocaleDateString("es-ES", {
-                      day: "2-digit",
-                      month: "short",
-                    })}
-                  </span>
+                <div className="mt-auto flex items-center justify-between text-[11px] text-white">
+                  <span className="truncate font-medium">{project.author_name}</span>
+                  <span className="shrink-0">{timeAgo(project.created_at)}</span>
                 </div>
               </li>
             );
