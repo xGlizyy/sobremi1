@@ -11,6 +11,7 @@ export type ProjectRow = {
   file_path: string | null;
   file_name: string | null;
   created_at: string;
+  vote_count: number;
 };
 
 export const CATEGORY_LABEL: Record<ProjectCategory, string> = {

@@ -99,6 +99,32 @@ export async function createProject(
   return { error: null, success: true };
 }
 
+export async function toggleVote(formData: FormData) {
+  const projectId = String(formData.get("project_id") ?? "");
+  if (!projectId) return;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { data: existing } = await supabase
+    .from("project_votes")
+    .select("id")
+    .eq("project_id", projectId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (existing) {
+    await supabase.from("project_votes").delete().eq("id", existing.id);
+  } else {
+    await supabase.from("project_votes").insert({ project_id: projectId, user_id: user.id });
+  }
+
+  revalidatePath("/proyectos");
+}
+
 export async function deleteProject(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const filePath = String(formData.get("file_path") ?? "");

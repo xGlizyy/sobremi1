@@ -1,6 +1,14 @@
-import { FiBook, FiDownload, FiExternalLink, FiFileText, FiFolder, FiTrash2 } from "react-icons/fi";
+import {
+  FiBook,
+  FiDownload,
+  FiExternalLink,
+  FiFileText,
+  FiFolder,
+  FiThumbsUp,
+  FiTrash2,
+} from "react-icons/fi";
 import { createClient, getUser } from "@/lib/supabase/server";
-import { deleteProject } from "@/lib/proyectos/actions";
+import { deleteProject, toggleVote } from "@/lib/proyectos/actions";
 import { CATEGORY_LABEL, CATEGORY_STYLE, type ProjectRow } from "@/lib/proyectos/types";
 import { timeAgo } from "@/lib/proyectos/time";
 import ProjectForm from "@/app/components/ProjectForm";
@@ -12,19 +20,51 @@ const CATEGORY_ICON = {
   otro: FiFolder,
 } as const;
 
-export default async function ProyectosPage() {
+const PROJECT_COLUMNS =
+  "id, user_id, author_name, title, description, category, link_url, file_path, file_name, created_at, vote_count";
+
+const TABS = [
+  { id: "recomendados", label: "Recomendados" },
+  { id: "todos", label: "Todos" },
+] as const;
+
+type Tab = (typeof TABS)[number]["id"];
+
+export default async function ProyectosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const { tab: tabParam } = await searchParams;
+  const tab: Tab = tabParam === "recomendados" ? "recomendados" : "todos";
+
+  const user = await getUser();
   const supabase = await createClient();
 
-  const [user, { data: projects }] = await Promise.all([
-    getUser(),
-    supabase
-      .from("projects")
-      .select(
-        "id, user_id, author_name, title, description, category, link_url, file_path, file_name, created_at",
-      )
-      .order("created_at", { ascending: false })
-      .returns<ProjectRow[]>(),
+  const projectsQuery =
+    tab === "recomendados"
+      ? supabase
+          .from("projects")
+          .select(PROJECT_COLUMNS)
+          .gt("vote_count", 0)
+          .order("vote_count", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(12)
+          .returns<ProjectRow[]>()
+      : supabase
+          .from("projects")
+          .select(PROJECT_COLUMNS)
+          .order("created_at", { ascending: false })
+          .returns<ProjectRow[]>();
+
+  const [{ data: projects }, { data: votes }] = await Promise.all([
+    projectsQuery,
+    user
+      ? supabase.from("project_votes").select("project_id").eq("user_id", user.id)
+      : Promise.resolve({ data: [] as { project_id: string }[] }),
   ]);
+
+  const votedIds = new Set((votes ?? []).map((v) => v.project_id));
 
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-8 px-6 pb-24 pt-10">
@@ -50,13 +90,31 @@ export default async function ProyectosPage() {
         </div>
       )}
 
+      <div className="flex gap-2 self-center rounded-full border border-white/10 p-1 text-sm">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={`/proyectos?tab=${t.id}`}
+            className={`rounded-full px-4 py-1.5 font-medium transition-colors ${
+              tab === t.id
+                ? "bg-orange-400/10 text-orange-300"
+                : "text-zinc-500 hover:text-zinc-300"
+            }`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </div>
+
       {!projects?.length ? (
         <div className="glass flex flex-col items-center gap-3 rounded-2xl px-6 py-10 text-center">
           <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-zinc-600">
             <FiFolder />
           </span>
           <p className="max-w-xs text-sm text-white">
-            Todavía no hay nada publicado. ¡Sé el primero en compartir algo!
+            {tab === "recomendados"
+              ? "Todavía no hay recomendados. ¡Vota tus favoritos para que aparezcan aquí!"
+              : "Todavía no hay nada publicado. ¡Sé el primero en compartir algo!"}
           </p>
         </div>
       ) : (
@@ -68,6 +126,7 @@ export default async function ProyectosPage() {
               ? supabase.storage.from("project-files").getPublicUrl(project.file_path).data.publicUrl
               : null;
             const isOwner = user?.id === project.user_id;
+            const hasVoted = votedIds.has(project.id);
 
             return (
               <li key={project.id} className="glass glass-hover flex flex-col gap-3 rounded-2xl p-5">
@@ -82,19 +141,43 @@ export default async function ProyectosPage() {
                       {CATEGORY_LABEL[project.category]}
                     </span>
                   </div>
-                  {isOwner && (
-                    <form action={deleteProject}>
-                      <input type="hidden" name="id" value={project.id} />
-                      <input type="hidden" name="file_path" value={project.file_path ?? ""} />
-                      <button
-                        type="submit"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-red-400/10 hover:text-red-400"
-                        aria-label={`Eliminar ${project.title}`}
-                      >
-                        <FiTrash2 className="text-sm" />
-                      </button>
-                    </form>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1">
+                    {user ? (
+                      <form action={toggleVote}>
+                        <input type="hidden" name="project_id" value={project.id} />
+                        <button
+                          type="submit"
+                          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                            hasVoted
+                              ? "border-orange-400/40 bg-orange-400/10 text-orange-300"
+                              : "border-white/10 text-white hover:border-orange-400/40 hover:text-orange-300"
+                          }`}
+                          aria-label={hasVoted ? "Quitar voto" : "Votar"}
+                        >
+                          <FiThumbsUp className="text-xs" />
+                          {project.vote_count}
+                        </button>
+                      </form>
+                    ) : (
+                      <span className="flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-xs font-medium text-white">
+                        <FiThumbsUp className="text-xs" />
+                        {project.vote_count}
+                      </span>
+                    )}
+                    {isOwner && (
+                      <form action={deleteProject}>
+                        <input type="hidden" name="id" value={project.id} />
+                        <input type="hidden" name="file_path" value={project.file_path ?? ""} />
+                        <button
+                          type="submit"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-red-400/10 hover:text-red-400"
+                          aria-label={`Eliminar ${project.title}`}
+                        >
+                          <FiTrash2 className="text-sm" />
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-1">
